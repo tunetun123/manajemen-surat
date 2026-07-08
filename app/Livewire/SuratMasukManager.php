@@ -40,6 +40,11 @@ class SuratMasukManager extends Component
     public $viewData = null;
     public $deleteId = null;
 
+    // Import State
+    public $isImportModalOpen = false;
+    public $importCsv;
+    public $importZip;
+
     protected $rules = [
         'nomor_surat' => 'required|string|max:255',
         'nomor_agenda' => 'nullable|string|max:255',
@@ -268,5 +273,110 @@ class SuratMasukManager extends Component
         $surat->delete();
         session()->flash('message', 'Surat Masuk berhasil dihapus.');
         $this->isConfirmDeleteOpen = false;
+    }
+
+    public function openImportModal()
+    {
+        Gate::authorize('create Surat Masuk');
+        $this->reset(['importCsv', 'importZip']);
+        $this->isImportModalOpen = true;
+    }
+
+    public function closeImportModal()
+    {
+        $this->isImportModalOpen = false;
+        $this->reset(['importCsv', 'importZip']);
+    }
+
+    public function processImport()
+    {
+        Gate::authorize('create Surat Masuk');
+        
+        $this->validate([
+            'importCsv' => 'required|file|mimes:csv,txt',
+            'importZip' => 'required|file|mimes:zip',
+        ]);
+
+        $zipName = uniqid();
+        $tempZipPath = storage_path('app/temp/zip_' . $zipName);
+        
+        if (!Storage::disk('local')->exists('temp')) {
+            Storage::disk('local')->makeDirectory('temp');
+        }
+
+        $zip = new \ZipArchive;
+        if ($zip->open($this->importZip->getRealPath()) === TRUE) {
+            $zip->extractTo($tempZipPath);
+            $zip->close();
+        } else {
+            session()->flash('error', 'Gagal mengekstrak file ZIP.');
+            return;
+        }
+
+        $file = fopen($this->importCsv->getRealPath(), 'r');
+        $header = fgetcsv($file);
+        
+        $successCount = 0;
+        $lampiranCount = 0;
+
+        DB::beginTransaction();
+        try {
+            while (($row = fgetcsv($file)) !== FALSE) {
+                if (count($row) < 10) continue; // Ensure correct column count
+                
+                $kategori = KategoriSurat::where('kode_kategori', trim($row[8]))->first();
+                
+                $surat = SuratMasuk::create([
+                    'nomor_agenda' => trim($row[0]),
+                    'nomor_surat' => trim($row[1]),
+                    'tanggal_surat' => trim($row[2]),
+                    'tanggal_terima' => trim($row[3]),
+                    'pengirim' => trim($row[4]),
+                    'perihal' => trim($row[5]),
+                    'ringkasan' => trim($row[6]),
+                    'sifat_surat' => trim($row[7]),
+                    'status' => 'Baru',
+                    'created_by' => auth()->id(),
+                ]);
+                $successCount++;
+
+                if ($kategori) {
+                    $surat->kategori()->attach($kategori->id_kategori, ['jenis_surat' => 'MASUK']);
+                }
+
+                $filenameToMatch = trim($row[9]);
+                if (!empty($filenameToMatch)) {
+                    $extractedFilePath = $tempZipPath . '/' . $filenameToMatch;
+                    
+                    if (file_exists($extractedFilePath)) {
+                        $newFilename = time() . '_' . uniqid() . '_' . $filenameToMatch;
+                        $storedPath = 'lampiran/masuk/' . $newFilename;
+                        
+                        Storage::disk('public')->put($storedPath, file_get_contents($extractedFilePath));
+                        
+                        Lampiran::create([
+                            'jenis_surat' => 'MASUK',
+                            'surat_id' => $surat->id_surat_masuk,
+                            'nama_file' => $filenameToMatch,
+                            'path_file' => $storedPath,
+                            'ukuran_file' => filesize($extractedFilePath),
+                            'uploaded_at' => now(),
+                        ]);
+                        $lampiranCount++;
+                    }
+                }
+            }
+            fclose($file);
+            DB::commit();
+            session()->flash('message', "Import berhasil! {$successCount} surat masuk dan {$lampiranCount} lampiran ditambahkan.");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            fclose($file);
+            session()->flash('error', 'Terjadi kesalahan saat import: ' . $e->getMessage());
+        }
+
+        // Cleanup
+        \Illuminate\Support\Facades\File::deleteDirectory($tempZipPath);
+        $this->closeImportModal();
     }
 }

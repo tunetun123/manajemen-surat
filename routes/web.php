@@ -53,4 +53,8 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
 
     // Pengaturan
     Route::get('/settings', \App\Livewire\SettingManager::class)->name('settings')->middleware('can:manage Pengaturan');
+    
+    // Import Templates
+    Route::get('/import/template/surat-masuk', [\App\Http\Controllers\ImportController::class, 'downloadTemplateSuratMasuk'])->name('import.template.surat-masuk')->middleware('can:create Surat Masuk');
+    Route::get('/import/template/surat-keluar', [\App\Http\Controllers\ImportController::class, 'downloadTemplateSuratKeluar'])->name('import.template.surat-keluar')->middleware('can:create Surat Keluar');
 });

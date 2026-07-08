@@ -10,12 +10,18 @@
         <div class="grid grid-flow-col sm:auto-cols-max justify-start sm:justify-end gap-2">
             <!-- Add button -->
             @can('create Surat Masuk')
-            <button wire:click="create" class="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
-                <svg class="fill-current shrink-0" width="16" height="16" viewBox="0 0 16 16">
-                    <path d="M15 7H9V1c0-.6-.4-1-1-1S7 .4 7 1v6H1c-.6 0-1 .4-1 1s.4 1 1 1h6v6c0 .6.4 1 1 1s1-.4 1-1V9h6c.6 0 1-.4 1-1s-.4-1-1-1z" />
-                </svg>
-                <span>Tambah Surat Masuk</span>
-            </button>
+            <div class="flex items-center space-x-2">
+                <button wire:click="openImportModal" class="inline-flex items-center justify-center rounded-md bg-green-600 px-4 py-2 text-center font-medium text-white hover:bg-opacity-90 lg:px-5">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Import Massal
+                </button>
+                <button wire:click="create" class="inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-center font-medium text-white hover:bg-blue-700 lg:px-5">
+                    <svg class="fill-current shrink-0 mr-2" width="16" height="16" viewBox="0 0 16 16">
+                        <path d="M15 7H9V1c0-.6-.4-1-1-1S7 .4 7 1v6H1c-.6 0-1 .4-1 1s.4 1 1 1h6v6c0 .6.4 1 1 1s1-.4 1-1V9h6c.6 0 1-.4 1-1s-.4-1-1-1z" />
+                    </svg>
+                    <span>Tambah Surat Masuk</span>
+                </button>
+            </div>
             @endcan
         </div>
     </div>
@@ -378,4 +384,60 @@
         </x-slot>
     </x-dialog-modal>
 
+    <!-- Import Modal -->
+    <x-dialog-modal wire:model.live="isImportModalOpen">
+        <x-slot name="title">
+            Import Surat Masuk Massal
+        </x-slot>
+
+        <x-slot name="content">
+            @if (session()->has('error'))
+                <div class="mb-4 flex w-full border-l-[6px] border-red-500 bg-red-50 px-4 py-3 shadow-sm dark:bg-gray-800 dark:border-red-500">
+                    <div class="w-full">
+                        <h5 class="text-sm font-semibold text-red-600 dark:text-red-400">Gagal Mengimpor</h5>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">{{ session('error') }}</p>
+                    </div>
+                </div>
+            @endif
+            
+            <div class="space-y-4">
+                <div class="p-4 bg-blue-50 text-blue-800 rounded-lg dark:bg-blue-900/30 dark:text-blue-300 text-sm">
+                    <strong>Panduan Import:</strong>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>Unduh <a href="{{ route('import.template.surat-masuk') }}" target="_blank" class="font-bold underline text-blue-600 dark:text-blue-400">Template CSV Surat Masuk</a>.</li>
+                        <li>Isi data surat di CSV. Pastikan format tanggal <code>YYYY-MM-DD</code>.</li>
+                        <li>Pada kolom <code>nama_file_lampiran</code>, tuliskan nama file lengkap (contoh: <code>surat01.pdf</code>).</li>
+                        <li>Kumpulkan semua file lampiran fisik tersebut ke dalam satu file `.zip`.</li>
+                        <li>Unggah file CSV dan ZIP di bawah ini.</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <x-label for="importCsv" value="File CSV Metadata *" />
+                    <input type="file" id="importCsv" wire:model="importCsv" accept=".csv" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-opacity-90 dark:file:bg-primary dark:text-gray-300"/>
+                    <x-input-error for="importCsv" class="mt-2" />
+                </div>
+                
+                <div>
+                    <x-label for="importZip" value="File ZIP Lampiran *" />
+                    <input type="file" id="importZip" wire:model="importZip" accept=".zip" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-opacity-90 dark:file:bg-primary dark:text-gray-300"/>
+                    <x-input-error for="importZip" class="mt-2" />
+                </div>
+                
+                <div wire:loading wire:target="processImport" class="text-sm text-blue-600 mt-2">
+                    Sedang memproses import... Mohon tunggu, proses ini mungkin membutuhkan waktu beberapa saat.
+                </div>
+            </div>
+        </x-slot>
+
+        <x-slot name="footer">
+            <x-secondary-button wire:click="closeImportModal" wire:loading.attr="disabled">
+                Batal
+            </x-secondary-button>
+            
+            <button wire:click="processImport" wire:loading.attr="disabled" class="ml-3 inline-flex items-center justify-center rounded-md bg-green-600 px-4 py-2 text-center font-medium text-white hover:bg-opacity-90">
+                Mulai Import
+            </button>
+        </x-slot>
+    </x-dialog-modal>
 </div>

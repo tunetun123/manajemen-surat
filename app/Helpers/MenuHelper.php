@@ -66,13 +66,14 @@ class MenuHelper
                 'path' => 'surat-masuk',
             ];
         }
-        if ($user && $user->can('view Disposisi')) {
-            $suratMasuk[] = [
-                'label' => 'Disposisi Surat',
-                'icon' => '<svg class="fill-current w-5 h-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/></svg>', // Example icon
-                'path' => 'disposisi',
-            ];
-        }
+        // Sementara dinonaktifkan
+        // if ($user && $user->can('view Disposisi')) {
+        //     $suratMasuk[] = [
+        //         'label' => 'Disposisi Surat',
+        //         'icon' => '<svg class="fill-current w-5 h-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/></svg>', // Example icon
+        //         'path' => 'disposisi',
+        //     ];
+        // }
         if (count($suratMasuk) > 0) {
             $groups[] = ['title' => 'Surat Masuk', 'items' => $suratMasuk];
         }
@@ -86,13 +87,14 @@ class MenuHelper
                 'path' => 'surat-keluar',
             ];
         }
-        if ($user && $user->can('view Persetujuan')) {
-            $suratKeluar[] = [
-                'label' => 'Persetujuan Surat',
-                'icon' => '<svg class="fill-current w-5 h-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m10 15.586-3.293-3.293-1.414 1.414L10 18.414l9.707-9.707-1.414-1.414z"/></svg>',
-                'path' => 'persetujuan',
-            ];
-        }
+        // Sementara dinonaktifkan
+        // if ($user && $user->can('view Persetujuan')) {
+        //     $suratKeluar[] = [
+        //         'label' => 'Persetujuan Surat',
+        //         'icon' => '<svg class="fill-current w-5 h-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m10 15.586-3.293-3.293-1.414 1.414L10 18.414l9.707-9.707-1.414-1.414z"/></svg>',
+        //         'path' => 'persetujuan',
+        //     ];
+        // }
         if (count($suratKeluar) > 0) {
             $groups[] = ['title' => 'Surat Keluar', 'items' => $suratKeluar];
         }
